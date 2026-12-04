@@ -173,3 +173,7 @@ docker run -p 8080:80 -e STORAGE_ORIGIN="https://s3.example.com https://cdn.exam
 | "Can't reach the server"                          | `VITE_API_URL` is wrong for this build, the API is down, or CSP `API_ORIGIN` doesn't match                                     |
 | "Upload failed. Check your connection…" on images | The bucket CORS rule is missing the admin origin, or `STORAGE_ORIGIN` is missing from the CSP                                  |
 | "A new version is ready" after a deploy           | Expected. The tab was open during the deploy, and reloading loads the new build                                                |
+
+### Without Docker (`npm start`)
+
+Hosts that build with buildpacks (AletCloud app hosting) run `npm run build` then `npm start`. `npm start` runs `server.mjs`, a dependency-free Node server with the same behaviour as the Caddyfile: it listens on `$PORT`, falls back to `index.html` for client routes, caches `/assets/*` for a year, and sends the same security headers. The `VITE_*` variables must be set when the app is built, and also at runtime, where the server uses `VITE_API_URL` in the Content-Security-Policy.
