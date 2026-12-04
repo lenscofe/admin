@@ -7,8 +7,9 @@
 #   docker run -p 8080:80 lens-admin
 #
 # VITE_* values are compiled into the bundle, so they are build args, not runtime env.
-# Defaults are the AletCloud app-hosting addresses, so the image is correct even where the
-# host doesn't pass build args. Override them with --build-arg (or build env) for a custom domain.
+# Defaults are the live AletCloud addresses. AletCloud builds this Dockerfile but does NOT pass
+# app variables as build args, so these defaults are what production gets: change them here
+# (and redeploy) when an address changes, e.g. for a custom domain.
 # Listens on $PORT (set by AletCloud), 80 by default.
 
 ARG NODE_VERSION=24-alpine
@@ -18,7 +19,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
-ARG VITE_API_URL=https://lenscofe-api.app.aletcloud.com
+ARG VITE_API_URL=https://lenscofe.app.aletcloud.com
 ARG VITE_WEB_URL=https://lenscofeweb.app.aletcloud.com
 RUN test -n "$VITE_API_URL" && test -n "$VITE_WEB_URL" \
   || { echo "Build args VITE_API_URL and VITE_WEB_URL are required" >&2; exit 1; }
@@ -28,7 +29,7 @@ RUN npm run build
 
 FROM caddy:2-alpine AS runner
 # CSP defaults: the API this build talks to, and the object storage host from the deploy guide.
-ARG VITE_API_URL=https://lenscofe-api.app.aletcloud.com
+ARG VITE_API_URL=https://lenscofe.app.aletcloud.com
 ARG STORAGE_ORIGIN=https://s3.aletcloud.com
 ENV API_ORIGIN=${VITE_API_URL} \
     STORAGE_ORIGIN=${STORAGE_ORIGIN}
