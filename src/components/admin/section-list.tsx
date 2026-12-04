@@ -10,19 +10,29 @@ import {
   useSetSectionVisibility,
 } from "@/api/hooks/content";
 import type { DraftSection, SectionType } from "@/api/types";
+import { HOME_PAGE, sectionPath } from "@/lib/content/pages";
 import { SECTION_META, sectionLabel } from "@/lib/content/sections";
 import { cn } from "@/lib/utils";
 import { Switch } from "./switch";
-import { SaveBar } from "./ui";
+import { SaveBar, Sheet } from "./ui";
 
-export function SectionList({ sections, pendingChanges }: { sections: DraftSection[]; pendingChanges: number }) {
+/** The sections of one page ("home" or a custom page slug), with add, reorder and publish. */
+export function SectionList({
+  page,
+  sections,
+  pendingChanges,
+}: {
+  page: string;
+  sections: DraftSection[];
+  pendingChanges: number;
+}) {
   const navigate = useNavigate();
   const types = useSectionTypes();
-  const add = useAddSection();
+  const add = useAddSection(page);
   const move = useMoveSection();
   const visibility = useSetSectionVisibility();
-  const publish = usePublish();
-  const discard = useDiscard();
+  const publish = usePublish(page);
+  const discard = useDiscard(page);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -66,7 +76,7 @@ export function SectionList({ sections, pendingChanges }: { sections: DraftSecti
                   ▼
                 </button>
               </div>
-              <Link to={`/website/${s.id}`} className="min-w-0 flex-1 hover:opacity-80">
+              <Link to={sectionPath(s.id, page)} className="min-w-0 flex-1 hover:opacity-80">
                 <p className="text-xs text-fog">
                   {label}
                   {!s.visible && " · hidden"}
@@ -81,7 +91,7 @@ export function SectionList({ sections, pendingChanges }: { sections: DraftSecti
                 onChange={(visible) => visibility.mutate({ id: s.id, visible }, { onError })}
               />
               <Link
-                to={`/website/${s.id}`}
+                to={sectionPath(s.id, page)}
                 className="flex min-h-10 items-center rounded-full bg-mist px-4 text-sm font-semibold"
               >
                 Edit
@@ -133,7 +143,12 @@ export function SectionList({ sections, pendingChanges }: { sections: DraftSecti
                 onClick={() => {
                   setNotice(null);
                   publish.mutate(undefined, {
-                    onSuccess: () => setNotice({ ok: true, text: "Published. Your changes are live." }),
+                    onSuccess: () =>
+                      setNotice({
+                        ok: true,
+                        text:
+                          page === HOME_PAGE ? "Published. Your changes are live." : "Published. The page is updated.",
+                      }),
                     onError,
                   });
                 }}
@@ -147,59 +162,34 @@ export function SectionList({ sections, pendingChanges }: { sections: DraftSecti
       )}
 
       {adding && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 md:items-center"
-          onClick={() => setAdding(false)}
-          onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="add-title"
-            className="max-h-[85dvh] w-full max-w-[560px] overflow-y-auto rounded-t-[22px] bg-mist p-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:rounded-[22px]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3.5 flex items-center justify-between">
-              <h2 id="add-title" className="text-xl font-bold">
-                Add a section
-              </h2>
+        <Sheet title="Add a section" titleId="add-title" onClose={() => setAdding(false)}>
+          {add.isError && (
+            <p role="alert" className="mb-3 text-[13px] text-red-600">
+              {errorMessage(add.error)}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2.5">
+            {templates.map((t) => (
               <button
+                key={t.type}
                 type="button"
-                autoFocus
-                onClick={() => setAdding(false)}
-                className="min-h-11 text-[16px] font-medium text-accent-strong"
+                disabled={busy}
+                onClick={() =>
+                  add.mutate(t.type, {
+                    onSuccess: ({ id }) => {
+                      setAdding(false);
+                      void navigate(sectionPath(id, page));
+                    },
+                  })
+                }
+                className="flex min-h-[84px] flex-col justify-end rounded-2xl bg-white p-3 text-left disabled:opacity-60"
               >
-                Cancel
+                <span className="text-[15px] font-semibold">{t.label}</span>
+                <span className="text-xs text-fog">{t.description}</span>
               </button>
-            </div>
-            {add.isError && (
-              <p role="alert" className="mb-3 text-[13px] text-red-600">
-                {errorMessage(add.error)}
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-2.5">
-              {templates.map((t) => (
-                <button
-                  key={t.type}
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    add.mutate(t.type, {
-                      onSuccess: ({ id }) => {
-                        setAdding(false);
-                        void navigate(`/website/${id}`);
-                      },
-                    })
-                  }
-                  className="flex min-h-[84px] flex-col justify-end rounded-2xl bg-white p-3 text-left disabled:opacity-60"
-                >
-                  <span className="text-[15px] font-semibold">{t.label}</span>
-                  <span className="text-xs text-fog">{t.description}</span>
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
-        </div>
+        </Sheet>
       )}
     </>
   );

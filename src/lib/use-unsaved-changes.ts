@@ -12,7 +12,8 @@ export function useUnsavedChangesPrompt(when: boolean, message = "You have unsav
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       when &&
-      currentLocation.pathname !== nextLocation.pathname &&
+      // The search counts too: /website?page=story and /website?page=menu show different forms.
+      (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search) &&
       !(nextLocation.state as { leaveForm?: boolean } | null)?.leaveForm,
   );
 

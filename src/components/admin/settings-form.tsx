@@ -148,7 +148,7 @@ export function SettingsForm({ initial }: { initial: ShopSettings }) {
             maxLength={40}
             autoCapitalize="none"
             onChange={(e) => set("telegramUsername", e.target.value)}
-            placeholder="@lens_coffee"
+            placeholder="@lenscofe_bot"
           />
         </Field>
         <Field label="Instagram username" error={errors.instagramUsername}>
@@ -157,7 +157,16 @@ export function SettingsForm({ initial }: { initial: ShopSettings }) {
             maxLength={40}
             autoCapitalize="none"
             onChange={(e) => set("instagramUsername", e.target.value)}
-            placeholder="@lens.coffee"
+            placeholder="@lenscofe"
+          />
+        </Field>
+        <Field label="TikTok username" error={errors.tiktokUsername}>
+          <Input
+            value={s.tiktokUsername ?? ""}
+            maxLength={40}
+            autoCapitalize="none"
+            onChange={(e) => set("tiktokUsername", e.target.value)}
+            placeholder="@lenscofe"
           />
         </Field>
       </section>

@@ -66,3 +66,52 @@ export function SaveBar({ status, error, children }: { status: ReactNode; error?
     </div>
   );
 }
+
+/**
+ * Bottom sheet on phones, centred dialog on larger screens. Closes on Cancel, Escape or a tap
+ * outside. Focus moves to Cancel unless `focusCancel` is false (e.g. a form focuses its first field).
+ */
+export function Sheet({
+  title,
+  titleId,
+  onClose,
+  focusCancel = true,
+  children,
+}: {
+  title: string;
+  titleId: string;
+  onClose: () => void;
+  focusCancel?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 md:items-center"
+      onClick={onClose}
+      onKeyDown={(e) => e.key === "Escape" && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="max-h-[85dvh] w-full max-w-[560px] overflow-y-auto rounded-t-[22px] bg-mist p-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:rounded-[22px]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-3.5 flex items-center justify-between">
+          <h2 id={titleId} className="text-xl font-bold">
+            {title}
+          </h2>
+          <button
+            type="button"
+            autoFocus={focusCancel}
+            onClick={onClose}
+            className="min-h-11 text-[16px] font-medium text-accent-strong"
+          >
+            Cancel
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

@@ -15,6 +15,9 @@ export const SECTION_META: Record<SectionType, { label: string; description: str
   telegram: { label: "Telegram", description: "Promote the Mini App" },
   faq: { label: "FAQ", description: "Questions and answers" },
   visit: { label: "Visit", description: "Address, hours and contact" },
+  features: { label: "Features", description: "Three to six short selling points" },
+  testimonials: { label: "Testimonials", description: "Customer quotes" },
+  stats: { label: "Numbers", description: "Up to four big numbers, e.g. 2,300 m altitude" },
 };
 
 export function sectionLabel(type: SectionType): string {

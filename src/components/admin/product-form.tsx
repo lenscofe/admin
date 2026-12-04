@@ -5,9 +5,20 @@ import { useSaveProduct } from "@/api/hooks/products";
 import type { AdminProduct, ProductInput, Roast } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { env } from "@/env";
 import { centsToEtbInput, formatGrams, tryParseEtbToCents } from "@/lib/money";
+import {
+  detailsErrors,
+  EMPTY_DETAILS,
+  FLAVOUR_SCALES,
+  MAX_BREW_STEPS,
+  MAX_DETAIL_PHOTOS,
+  toDetailsForm,
+  toDetailsInput,
+  type DetailsForm,
+} from "@/lib/products/details";
 import { LEAVE_FORM_STATE, useUnsavedChangesPrompt } from "@/lib/use-unsaved-changes";
-import { slugify } from "@/lib/utils";
+import { cn, slugify } from "@/lib/utils";
 import { ImageUpload } from "./image-upload";
 import { Switch } from "./switch";
 import { SaveBar } from "./ui";
@@ -38,6 +49,7 @@ interface FormValue {
   sortOrder: number;
   isActive: boolean;
   variants: VariantValue[];
+  details: DetailsForm;
 }
 
 const EMPTY: FormValue = {
@@ -61,6 +73,7 @@ const EMPTY: FormValue = {
     { sizeGrams: 500, priceEtb: "", stock: 0, isActive: true },
     { sizeGrams: 1000, priceEtb: "", stock: 0, isActive: true },
   ],
+  details: EMPTY_DETAILS,
 };
 
 function toFormValue(p: AdminProduct | null): FormValue {
@@ -91,6 +104,7 @@ function toFormValue(p: AdminProduct | null): FormValue {
         stock: v.stock,
         isActive: v.isActive,
       })),
+    details: toDetailsForm(p.details),
   };
 }
 
@@ -104,6 +118,7 @@ function toInput(v: FormValue): { input: ProductInput } | { errors: Record<strin
     return { id: x.id, sizeGrams: x.sizeGrams, priceCents: priceCents ?? 0, stock: x.stock, isActive: x.isActive };
   });
   if (variants.length === 0) errors.variants = "Add at least one size";
+  Object.assign(errors, detailsErrors(v.details));
   if (Object.keys(errors).length > 0) return { errors };
 
   const orNull = (s: string) => (s.trim() ? s.trim() : null);
@@ -127,6 +142,7 @@ function toInput(v: FormValue): { input: ProductInput } | { errors: Record<strin
       sortOrder: v.sortOrder,
       isActive: v.isActive,
       variants,
+      details: toDetailsInput(v.details),
     },
   };
 }
@@ -145,6 +161,14 @@ export function ProductForm({ product, initialMessage }: { product: AdminProduct
     setV((p) => ({ ...p, [k]: val }));
     setMessage(null);
   };
+  const setDetail = <K extends keyof DetailsForm>(k: K, val: DetailsForm[K]) => {
+    setV((p) => ({ ...p, details: { ...p.details, [k]: val } }));
+    setMessage(null);
+  };
+  /** Gallery storage key → public URL, for thumbnails. Grows as photos are uploaded. */
+  const [previews, setPreviews] = useState<Record<string, string>>(() => product?.detailPreviews ?? {});
+  const d = v.details;
+  const firstError = (prefix: string) => Object.entries(errors).find(([k]) => k.startsWith(prefix))?.[1];
 
   const dirty = JSON.stringify(v) !== JSON.stringify(baseline);
   useUnsavedChangesPrompt(dirty);
@@ -172,6 +196,7 @@ export function ProductForm({ product, initialMessage }: { product: AdminProduct
           const next = toFormValue(saved);
           setBaseline(next);
           setV(next);
+          setPreviews((p) => ({ ...p, ...saved.detailPreviews }));
           setMessage({ ok: true, text: "Saved. The website is updated." });
         },
         onError: (err) => {
@@ -221,7 +246,7 @@ export function ProductForm({ product, initialMessage }: { product: AdminProduct
             required
           />
         </Field>
-        <Field label="Web address" hint={`lenscoffee.et/beans/${v.slug || "…"}`} error={errors.slug}>
+        <Field label="Web address" hint={`${new URL(env.webUrl).host}/beans/${v.slug || "…"}`} error={errors.slug}>
           <Input
             value={v.slug}
             aria-invalid={!!errors.slug}
@@ -415,6 +440,214 @@ export function ProductForm({ product, initialMessage }: { product: AdminProduct
         </div>
       </section>
 
+      <section aria-labelledby="details-title" className="grid gap-4 rounded-[18px] bg-white p-5 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <h2 id="details-title" className="text-[17px] font-semibold">
+            Story & details
+          </h2>
+          <p className="text-[13px] text-fog">Shown on the coffee&apos;s own page. Everything here is optional.</p>
+        </div>
+        <Field label="Story headline" error={errors["details.storyTitle"]} className="md:col-span-2">
+          <Input
+            value={d.storyTitle}
+            maxLength={100}
+            aria-invalid={!!errors["details.storyTitle"]}
+            onChange={(e) => setDetail("storyTitle", e.target.value)}
+            placeholder="Grown by smallholders in the highlands of Guji"
+          />
+        </Field>
+        <Field label="Producer" error={errors["details.producer"]}>
+          <Input
+            value={d.producer}
+            maxLength={100}
+            aria-invalid={!!errors["details.producer"]}
+            onChange={(e) => setDetail("producer", e.target.value)}
+            placeholder="Hambela cooperative"
+          />
+        </Field>
+        <Field label="Harvest" error={errors["details.harvest"]}>
+          <Input
+            value={d.harvest}
+            maxLength={40}
+            aria-invalid={!!errors["details.harvest"]}
+            onChange={(e) => setDetail("harvest", e.target.value)}
+            placeholder="November–January"
+          />
+        </Field>
+        <div className="flex flex-col gap-3 md:col-span-2">
+          {FLAVOUR_SCALES.map((scale) => (
+            <ScaleInput
+              key={scale.key}
+              name={`scale-${scale.key}`}
+              label={scale.label}
+              value={d[scale.key]}
+              error={errors[`details.${scale.key}`]}
+              onChange={(next) => setDetail(scale.key, next)}
+            />
+          ))}
+        </div>
+        <Field
+          label="Brew methods"
+          hint="Separate with commas, up to 6"
+          error={errors["details.brewMethods"] ?? firstError("details.brewMethods.")}
+          className="md:col-span-2"
+        >
+          <Input
+            value={d.brewMethods}
+            onChange={(e) => setDetail("brewMethods", e.target.value)}
+            placeholder="Pour-over, French press, Espresso"
+          />
+        </Field>
+      </section>
+
+      <section aria-labelledby="brew-guide-title" className="rounded-[18px] bg-white p-5">
+        <div className="flex items-center justify-between">
+          <h2 id="brew-guide-title" className="text-[17px] font-semibold">
+            Brew guide
+          </h2>
+          {d.brewGuide.length < MAX_BREW_STEPS && (
+            <button
+              type="button"
+              onClick={() => setDetail("brewGuide", [...d.brewGuide, { value: "", label: "" }])}
+              className="min-h-10 text-[15px] text-accent-strong"
+            >
+              + Add step
+            </button>
+          )}
+        </div>
+        <p className="mb-3 text-[13px] text-fog">
+          Up to 6 steps, like &ldquo;18 g · Coffee, medium-fine grind&rdquo;. Leave empty to show the standard pour-over
+          recipe.
+        </p>
+        {errors["details.brewGuide"] && (
+          <p role="alert" className="mb-2 text-[13px] text-red-600">
+            {errors["details.brewGuide"]}
+          </p>
+        )}
+        <div className="flex flex-col gap-3">
+          {d.brewGuide.map((step, i) => {
+            const update = (patch: Partial<DetailsForm["brewGuide"][number]>) =>
+              setDetail(
+                "brewGuide",
+                d.brewGuide.map((x, j) => (j === i ? { ...x, ...patch } : x)),
+              );
+            return (
+              <div
+                key={i}
+                role="group"
+                aria-label={`Step ${i + 1}`}
+                className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-3 rounded-2xl bg-mist p-3 md:grid-cols-[1fr_2fr_auto]"
+              >
+                <Field label="Value" error={errors[`details.brewGuide.${i}.value`]}>
+                  <Input
+                    value={step.value}
+                    maxLength={20}
+                    aria-invalid={!!errors[`details.brewGuide.${i}.value`]}
+                    placeholder={["18 g", "300 ml", "3:30"][i] ?? ""}
+                    onChange={(e) => update({ value: e.target.value })}
+                  />
+                </Field>
+                <Field label="Label" error={errors[`details.brewGuide.${i}.label`]}>
+                  <Input
+                    value={step.label}
+                    maxLength={80}
+                    aria-invalid={!!errors[`details.brewGuide.${i}.label`]}
+                    placeholder={["Coffee, medium-fine grind", "Water at 94 °C", "Total brew time"][i] ?? ""}
+                    onChange={(e) => update({ label: e.target.value })}
+                  />
+                </Field>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDetail(
+                      "brewGuide",
+                      d.brewGuide.filter((_, j) => j !== i),
+                    )
+                  }
+                  className="col-span-2 min-h-10 justify-self-end px-2 text-sm text-red-700 md:col-span-1 md:mt-[25px] md:min-h-12"
+                  aria-label={`Remove step ${i + 1}`}
+                >
+                  Remove
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="photos-title" className="flex flex-col gap-2.5">
+        <div className="px-1">
+          <h2 id="photos-title" className="text-[17px] font-semibold">
+            Photo gallery
+          </h2>
+          <p className="text-[13px] text-fog">Up to {MAX_DETAIL_PHOTOS} more photos for the coffee&apos;s page.</p>
+        </div>
+        {d.gallery.map((img, i) => (
+          <div key={`${img.image}-${i}`} className="flex flex-col gap-2 rounded-[18px] bg-white pb-3">
+            <ImageUpload
+              folder="products"
+              label={`Photo ${i + 1}`}
+              previewUrl={previews[img.image] ?? null}
+              onUploaded={(key, url) => {
+                setPreviews((p) => ({ ...p, [key]: url }));
+                // Functional update: the upload may finish after other edits.
+                setV((p) => ({
+                  ...p,
+                  details: {
+                    ...p.details,
+                    gallery: p.details.gallery.map((x, j) => (j === i ? { ...x, image: key } : x)),
+                  },
+                }));
+                setMessage(null);
+              }}
+              onRemove={() =>
+                setDetail(
+                  "gallery",
+                  d.gallery.filter((_, j) => j !== i),
+                )
+              }
+            />
+            <div className="px-4">
+              <Field
+                label="Describe the photo (for screen readers)"
+                error={errors[`details.gallery.${i}.alt`] ?? errors[`details.gallery.${i}.image`]}
+              >
+                <Input
+                  value={img.alt}
+                  maxLength={120}
+                  onChange={(e) =>
+                    setDetail(
+                      "gallery",
+                      d.gallery.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)),
+                    )
+                  }
+                />
+              </Field>
+            </div>
+          </div>
+        ))}
+        {errors["details.gallery"] && (
+          <p role="alert" className="px-1 text-[13px] text-red-600">
+            {errors["details.gallery"]}
+          </p>
+        )}
+        {d.gallery.length < MAX_DETAIL_PHOTOS && (
+          <ImageUpload
+            folder="products"
+            label="Add a photo"
+            previewUrl={null}
+            onUploaded={(key, url) => {
+              setPreviews((p) => ({ ...p, [key]: url }));
+              setV((p) => ({
+                ...p,
+                details: { ...p.details, gallery: [...p.details.gallery, { image: key, alt: "" }] },
+              }));
+              setMessage(null);
+            }}
+          />
+        )}
+      </section>
+
       <div className="flex items-center justify-between gap-4 rounded-[18px] bg-white p-4">
         <span className="text-[16px]">Show on website & Mini App</span>
         <Switch checked={v.isActive} onChange={(next) => set("isActive", next)} label="Show on website" />
@@ -429,5 +662,56 @@ export function ProductForm({ product, initialMessage }: { product: AdminProduct
         </Button>
       </SaveBar>
     </form>
+  );
+}
+
+const SCALE_OPTIONS = [0, 1, 2, 3, 4, 5] as const;
+
+/** A 0–5 flavour scale as a row of radio buttons. 0 means "not set". */
+function ScaleInput({
+  name,
+  label,
+  value,
+  error,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  value: number;
+  error?: string;
+  onChange: (next: number) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-4">
+      <legend className="float-left text-[13px] text-fog md:w-24 md:shrink-0">{label}</legend>
+      <div className="flex w-full max-w-[400px] rounded-xl bg-mist p-1">
+        {SCALE_OPTIONS.map((n) => (
+          <label key={n} className={cn("relative flex", n === 0 ? "flex-[1.8]" : "flex-1")}>
+            <input
+              type="radio"
+              name={name}
+              value={n}
+              checked={value === n}
+              onChange={() => onChange(n)}
+              className="peer sr-only"
+            />
+            <span
+              className={cn(
+                "flex min-h-10 w-full cursor-pointer items-center justify-center rounded-[10px] text-sm whitespace-nowrap text-fog transition-colors",
+                "peer-checked:bg-white peer-checked:font-semibold peer-checked:text-graphite peer-checked:shadow-sm",
+                "peer-focus-visible:ring-2 peer-focus-visible:ring-graphite",
+              )}
+            >
+              {n === 0 ? "Not set" : n}
+            </span>
+          </label>
+        ))}
+      </div>
+      {error && (
+        <span role="alert" className="text-[13px] text-red-600">
+          {error}
+        </span>
+      )}
+    </fieldset>
   );
 }

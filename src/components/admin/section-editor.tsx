@@ -5,7 +5,7 @@ import { useDeleteSection, useSaveSection } from "@/api/hooks/content";
 import type { SectionDetail } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { SECTION_FIELDS } from "@/lib/content/section-fields";
+import { missingItemFields, SECTION_FIELDS } from "@/lib/content/section-fields";
 import { LEAVE_FORM_STATE, useUnsavedChangesPrompt } from "@/lib/use-unsaved-changes";
 import { ImageUpload } from "./image-upload";
 import { Switch } from "./switch";
@@ -17,16 +17,19 @@ const HERO_LIKE = new Set(["hero", "banner", "telegram", "business", "roast_comp
 const MAX_GALLERY = 9;
 
 /**
- * Generic editor for one homepage section. Fields come from SECTION_FIELDS; the API validates
+ * Generic editor for one website section (homepage or a custom page). Fields come from SECTION_FIELDS; the API validates
  * the content against the section type's schema and returns field errors keyed like
  * "title" or "items.0.q". Image fields hold storage keys; `previews` maps keys to URLs.
  */
 export function SectionEditor({
   section,
   products,
+  backTo,
 }: {
   section: SectionDetail;
   products: { slug: string; name: string }[];
+  /** Where to go after deleting: the Website screen of the section's page. */
+  backTo: string;
 }) {
   const navigate = useNavigate();
   const save = useSaveSection();
@@ -50,13 +53,18 @@ export function SectionEditor({
   const addPreview = (key: string, url: string) => setPreviews((p) => ({ ...p, [key]: url }));
 
   function submit() {
-    setErrors({});
+    const missing = missingItemFields(fields, content);
+    setErrors(missing);
+    if (Object.keys(missing).length > 0) {
+      setStatus({ ok: false, text: "Please check the highlighted fields." });
+      return;
+    }
     save.mutate(
       { id: section.id, content, visible },
       {
         onSuccess: () => {
           setDirty(false);
-          setStatus({ ok: true, text: "Draft saved. Publish from the Website page to go live." });
+          setStatus({ ok: true, text: "Draft saved. Publish from the Website screen to go live." });
         },
         onError: (err) => {
           setErrors(fieldErrors(err));
@@ -69,7 +77,7 @@ export function SectionEditor({
   function onDelete() {
     if (!window.confirm("Delete this section? It disappears from the site when you publish.")) return;
     remove.mutate(section.id, {
-      onSuccess: () => void navigate("/website", { replace: true, state: LEAVE_FORM_STATE }),
+      onSuccess: () => void navigate(backTo, { replace: true, state: LEAVE_FORM_STATE }),
       onError: (err) => setStatus({ ok: false, text: errorMessage(err) }),
     });
   }
@@ -242,6 +250,81 @@ export function SectionEditor({
                 >
                   + Add question
                 </button>
+              </div>
+            );
+          }
+          case "items": {
+            type Item = Record<string, string>;
+            const items = Array.isArray(content[f.key]) ? (content[f.key] as Item[]) : [];
+            const update = (next: Item[]) => set(f.key, next);
+            return (
+              <div key={f.key} className="flex flex-col gap-2.5">
+                {items.map((item, i) => (
+                  <div
+                    key={i}
+                    role="group"
+                    aria-label={`${f.itemLabel} ${i + 1}`}
+                    className="flex flex-col gap-2 rounded-[18px] bg-white p-4"
+                  >
+                    <p className="text-xs font-semibold tracking-wide text-fog">
+                      {f.itemLabel.toUpperCase()} {i + 1}
+                    </p>
+                    {f.fields.map((field) => {
+                      const errorKey = `${f.key}.${i}.${field.key}`;
+                      const value = typeof item[field.key] === "string" ? item[field.key] : "";
+                      const onChange = (next: string) =>
+                        update(items.map((x, j) => (j === i ? { ...x, [field.key]: next } : x)));
+                      return (
+                        <Field key={field.key} label={field.label} error={errors[errorKey]}>
+                          {field.kind === "textarea" ? (
+                            <Textarea
+                              rows={2}
+                              value={value}
+                              maxLength={field.maxLength}
+                              placeholder={field.placeholder}
+                              aria-invalid={!!errors[errorKey]}
+                              onChange={(e) => onChange(e.target.value)}
+                            />
+                          ) : (
+                            <Input
+                              value={value}
+                              maxLength={field.maxLength}
+                              placeholder={field.placeholder}
+                              aria-invalid={!!errors[errorKey]}
+                              onChange={(e) => onChange(e.target.value)}
+                            />
+                          )}
+                        </Field>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${f.itemLabel.toLowerCase()} ${i + 1}`}
+                      onClick={() => update(items.filter((_, j) => j !== i))}
+                      className="min-h-10 self-end text-sm text-red-700"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+                {error && (
+                  <p role="alert" className="px-1 text-[13px] text-red-600">
+                    {error}
+                  </p>
+                )}
+                {items.length < f.max ? (
+                  <button
+                    type="button"
+                    onClick={() => update([...items, Object.fromEntries(f.fields.map((x) => [x.key, ""]))])}
+                    className="min-h-12 rounded-2xl border-[1.5px] border-dashed border-[#AEAEB2] font-semibold"
+                  >
+                    {f.addLabel}
+                  </button>
+                ) : (
+                  <p className="px-1 text-[13px] text-fog">
+                    Up to {f.max} {f.label.toLowerCase()}.
+                  </p>
+                )}
               </div>
             );
           }

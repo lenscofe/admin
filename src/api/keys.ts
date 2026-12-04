@@ -8,9 +8,11 @@ export const queryKeys = {
   order: (id: string) => ["order", id] as const,
   products: ["products"] as const,
   product: (id: string) => ["product", id] as const,
-  sections: ["sections"] as const,
+  /** Sections of one page ("home" or a custom page slug). Without a page: every page, for invalidation. */
+  sections: (page?: string) => (page ? (["sections", page] as const) : (["sections"] as const)),
   section: (id: string) => ["section", id] as const,
   sectionTypes: ["section-types"] as const,
+  pages: ["pages"] as const,
   settings: ["settings"] as const,
   bulkRequests: ["bulk-requests"] as const,
 };

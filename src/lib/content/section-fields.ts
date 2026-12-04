@@ -13,9 +13,48 @@ export type FieldDef =
   | { key: string; label: string; kind: "select"; options: { value: string; label: string }[] }
   | { key: string; label: string; kind: "faq" }
   | { key: string; label: string; kind: "gallery" }
-  | { key: string; label: string; kind: "products" };
+  | { key: string; label: string; kind: "products" }
+  | {
+      key: string;
+      label: string;
+      kind: "items";
+      /** Heading of each item card, numbered: "Point 1". */
+      itemLabel: string;
+      /** Text of the add button: "+ Add point". */
+      addLabel: string;
+      max: number;
+      fields: ItemFieldDef[];
+    };
 
-const LINK_HINT = "A page like /beans/guji, a section like #business, or a full https:// link";
+/** One field inside a repeated item (features, testimonials, numbers). */
+export interface ItemFieldDef {
+  key: string;
+  label: string;
+  kind: "text" | "textarea";
+  maxLength: number;
+  placeholder?: string;
+  /** Checked before saving, so staff see "Required" instead of the API's generic message. */
+  required?: boolean;
+}
+
+/** Field errors for empty required item fields, keyed like the API's: "items.0.title". */
+export function missingItemFields(fields: FieldDef[], content: Record<string, unknown>): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const f of fields) {
+    if (f.kind !== "items" || !Array.isArray(content[f.key])) continue;
+    (content[f.key] as Record<string, unknown>[]).forEach((item, i) => {
+      for (const field of f.fields) {
+        const value = item[field.key];
+        if (field.required && (typeof value !== "string" || !value.trim())) {
+          errors[`${f.key}.${i}.${field.key}`] = "Required";
+        }
+      }
+    });
+  }
+  return errors;
+}
+
+const LINK_HINT = "A page like /story or /beans/guji, a section like #business, or a full https:// link";
 
 export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
   hero: [
@@ -88,4 +127,58 @@ export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
     { key: "items", label: "Questions", kind: "faq" },
   ],
   visit: [{ key: "title", label: "Headline", kind: "text" }],
+  features: [
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Headline", kind: "text" },
+    {
+      key: "items",
+      label: "Points",
+      kind: "items",
+      itemLabel: "Point",
+      addLabel: "+ Add point",
+      max: 6,
+      fields: [
+        {
+          key: "title",
+          label: "Title",
+          kind: "text",
+          maxLength: 60,
+          required: true,
+          placeholder: "Roasted every week",
+        },
+        { key: "text", label: "Text", kind: "textarea", maxLength: 240 },
+      ],
+    },
+  ],
+  testimonials: [
+    { key: "title", label: "Headline", kind: "text" },
+    {
+      key: "items",
+      label: "Quotes",
+      kind: "items",
+      itemLabel: "Quote",
+      addLabel: "+ Add quote",
+      max: 9,
+      fields: [
+        { key: "quote", label: "Quote", kind: "textarea", maxLength: 400, required: true },
+        { key: "name", label: "Name", kind: "text", maxLength: 60, required: true },
+        { key: "role", label: "Role or city (optional)", kind: "text", maxLength: 60, placeholder: "Addis Ababa" },
+      ],
+    },
+  ],
+  stats: [
+    { key: "title", label: "Headline", kind: "text" },
+    {
+      key: "items",
+      label: "Numbers",
+      kind: "items",
+      itemLabel: "Number",
+      addLabel: "+ Add number",
+      max: 4,
+      fields: [
+        { key: "value", label: "Number", kind: "text", maxLength: 20, required: true, placeholder: "2,300 m" },
+        { key: "label", label: "Label", kind: "text", maxLength: 60, required: true, placeholder: "Altitude" },
+      ],
+    },
+  ],
 };

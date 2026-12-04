@@ -19,8 +19,8 @@ function origin(name: keyof ImportMetaEnv): string {
 }
 
 export const env = {
-  /** LENS API base URL, e.g. https://api.lenscoffee.et */
+  /** LENS API base URL, e.g. https://api.lenscofe.com */
   apiUrl: origin("VITE_API_URL"),
-  /** Public website, e.g. https://lenscoffee.et */
+  /** Public website, e.g. https://lenscofe.com */
   webUrl: origin("VITE_WEB_URL"),
 } as const;
