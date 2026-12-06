@@ -44,6 +44,14 @@ export function DesignPanel({
   const changes = designChanges(value);
   // Starts open when something is changed, then stays as staff leave it (doesn't snap shut at 0).
   const [open, setOpen] = useState(changes > 0);
+  // An error inside the panel (e.g. a link name already in use) must be visible: open the panel
+  // when one appears (React's "adjust state when a value changes" pattern, no effect needed).
+  const hasError = Object.keys(errors).some((k) => k.startsWith("design."));
+  const [hadError, setHadError] = useState(hasError);
+  if (hasError !== hadError) {
+    setHadError(hasError);
+    if (hasError) setOpen(true);
+  }
 
   return (
     <details className="group rounded-[18px] bg-white" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
@@ -203,6 +211,11 @@ export function DesignPanel({
             spellCheck={false}
             aria-invalid={!!errors["design.anchor"]}
             onChange={(e) => set("anchor", e.target.value.toLowerCase().replace(/\s+/g, "-"))}
+            // "story " becomes "story-" while typing; drop dashes left at either end.
+            onBlur={(e) => {
+              const tidy = e.target.value.replace(/^-+|-+$/g, "");
+              if (tidy !== value.anchor) set("anchor", tidy);
+            }}
             placeholder="story"
           />
         </Field>
