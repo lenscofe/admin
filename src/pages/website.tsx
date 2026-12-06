@@ -40,6 +40,18 @@ export default function WebsitePage() {
         }
       />
       <PageSwitcher current={slug} pages={pages.data ?? []} />
+      <Link
+        to="/website/footer"
+        className="flex min-h-14 items-center justify-between gap-3 rounded-[18px] bg-white px-4"
+      >
+        <span>
+          <span className="text-[16px] font-semibold">Footer</span>
+          <span className="ml-2 text-[13px] text-fog">Headline, button and link columns on every page</span>
+        </span>
+        <span aria-hidden className="text-xl text-fog">
+          ›
+        </span>
+      </Link>
       {missing ? (
         <Empty>
           This page doesn&apos;t exist. It may have been deleted.{" "}

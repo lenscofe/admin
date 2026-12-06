@@ -10,7 +10,14 @@ export type FieldDef =
   | { key: string; label: string; kind: "textarea"; rows?: number }
   | { key: string; label: string; kind: "link"; hint?: string }
   | { key: string; label: string; kind: "image" }
-  | { key: string; label: string; kind: "select"; options: { value: string; label: string }[] }
+  | {
+      key: string;
+      label: string;
+      kind: "select";
+      options: { value: string; label: string }[];
+      /** Added with the design controls: hidden while the API is older and would drop it on save. */
+      newer?: true;
+    }
   | { key: string; label: string; kind: "faq" }
   | { key: string; label: string; kind: "gallery" }
   | { key: string; label: string; kind: "products" }
@@ -59,6 +66,17 @@ const LINK_HINT = "A page like /story or /beans/guji, a section like #business, 
 export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
   hero: [
     { key: "image", label: "Hero image", kind: "image" },
+    {
+      key: "layout",
+      label: "Layout",
+      kind: "select",
+      newer: true,
+      options: [
+        { value: "centered", label: "Centred: text above a framed photo" },
+        { value: "split", label: "Side by side: text left, photo right" },
+        { value: "cover", label: "Full-screen photo with text on top" },
+      ],
+    },
     { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Headline", kind: "text" },
     { key: "subtitle", label: "Text", kind: "text" },
@@ -68,7 +86,17 @@ export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
     { key: "secondaryHref", label: "Second button link", kind: "link", hint: LINK_HINT },
   ],
   product_tiles: [
-    { key: "title", label: "Title (for screen readers)", kind: "text" },
+    {
+      key: "layout",
+      label: "Layout",
+      kind: "select",
+      newer: true,
+      options: [
+        { value: "carousel", label: "Row that scrolls sideways (shows the title)" },
+        { value: "grid", label: "Grid of large tiles" },
+      ],
+    },
+    { key: "title", label: "Title (shown above the row; screen readers only in the grid)", kind: "text" },
     { key: "productSlugs", label: "Coffees to show", kind: "products" },
   ],
   roast_compare: [{ key: "title", label: "Headline", kind: "text" }],
@@ -90,6 +118,16 @@ export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
         { value: "gold", label: "Gold (Reserve)" },
       ],
     },
+    {
+      key: "imageSide",
+      label: "Image position",
+      kind: "select",
+      newer: true,
+      options: [
+        { value: "right", label: "Right" },
+        { value: "left", label: "Left" },
+      ],
+    },
   ],
   text_image: [
     { key: "image", label: "Image", kind: "image" },
@@ -108,6 +146,40 @@ export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
   ],
   gallery: [
     { key: "title", label: "Title", kind: "text" },
+    {
+      key: "layout",
+      label: "Layout",
+      kind: "select",
+      newer: true,
+      options: [
+        { value: "grid", label: "Grid: even tiles" },
+        { value: "mosaic", label: "Mosaic: first photo large" },
+        { value: "strip", label: "Strip: one row that scrolls sideways" },
+      ],
+    },
+    {
+      key: "columns",
+      label: "Photos per row on computers (grid and mosaic)",
+      kind: "select",
+      newer: true,
+      options: [
+        { value: "2", label: "2" },
+        { value: "3", label: "3" },
+        { value: "4", label: "4" },
+      ],
+    },
+    {
+      key: "shape",
+      label: "Photo shape",
+      kind: "select",
+      newer: true,
+      options: [
+        { value: "square", label: "Square" },
+        { value: "portrait", label: "Portrait" },
+        { value: "landscape", label: "Landscape" },
+        { value: "wide", label: "Wide" },
+      ],
+    },
     { key: "images", label: "Photos", kind: "gallery" },
   ],
   business: [

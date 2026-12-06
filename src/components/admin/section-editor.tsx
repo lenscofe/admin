@@ -2,11 +2,16 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { errorMessage, fieldErrors } from "@/api/errors";
 import { useDeleteSection, useSaveSection } from "@/api/hooks/content";
+import { useDesignApi } from "@/api/hooks/settings";
 import type { SectionDetail } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { IMAGE_SUPPORT, readDesign, readImageStyle } from "@/lib/content/design";
 import { missingItemFields, SECTION_FIELDS } from "@/lib/content/section-fields";
 import { LEAVE_FORM_STATE, useUnsavedChangesPrompt } from "@/lib/use-unsaved-changes";
+import { DesignPanel } from "./design-panel";
+import { FocalPoint } from "./focal-point";
+import { ImagePlacement } from "./image-placement";
 import { ImageUpload } from "./image-upload";
 import { Switch } from "./switch";
 import { SaveBar } from "./ui";
@@ -42,7 +47,9 @@ export function SectionEditor({
   const [dirty, setDirty] = useState(false);
   useUnsavedChangesPrompt(dirty);
 
-  const fields = SECTION_FIELDS[section.type] ?? [];
+  // Until the API has the design controls, hide them: an older API would drop them on save.
+  const designApi = useDesignApi();
+  const fields = (SECTION_FIELDS[section.type] ?? []).filter((f) => designApi || !(f.kind === "select" && f.newer));
 
   const set = (key: string, value: unknown) => {
     setContent((c) => ({ ...c, [key]: value }));
@@ -83,6 +90,8 @@ export function SectionEditor({
   }
 
   const previewImage = str("image") ? previews[str("image")] : undefined;
+  const imageSupport = IMAGE_SUPPORT[section.type];
+  const cover = section.type === "hero" && str("layout") === "cover";
 
   return (
     <div className="flex flex-col gap-4">
@@ -329,7 +338,9 @@ export function SectionEditor({
             );
           }
           case "gallery": {
-            const images = Array.isArray(content[f.key]) ? (content[f.key] as { image: string; alt: string }[]) : [];
+            const images = Array.isArray(content[f.key])
+              ? (content[f.key] as { image: string; alt: string; focusX?: number; focusY?: number }[])
+              : [];
             const update = (next: typeof images) => set(f.key, next);
             return (
               <div key={f.key} className="flex flex-col gap-2.5">
@@ -345,6 +356,21 @@ export function SectionEditor({
                       }}
                       onRemove={() => update(images.filter((_, j) => j !== i))}
                     />
+                    {designApi && previews[img.image] && (
+                      <div className="px-4">
+                        <p className="mb-1.5 text-[13px] text-fog">Focus point: tap what must stay in view</p>
+                        <FocalPoint
+                          compact
+                          src={previews[img.image]}
+                          x={img.focusX ?? 50}
+                          y={img.focusY ?? 50}
+                          label={`Photo ${i + 1} focus point`}
+                          onChange={(x, y) =>
+                            update(images.map((p, j) => (j === i ? { ...p, focusX: x, focusY: y } : p)))
+                          }
+                        />
+                      </div>
+                    )}
                     <div className="px-4">
                       <Field label="Describe the photo (for screen readers)" error={errors[`${f.key}.${i}.alt`]}>
                         <Input
@@ -368,7 +394,7 @@ export function SectionEditor({
                     previewUrl={null}
                     onUploaded={(key, url) => {
                       addPreview(key, url);
-                      update([...images, { image: key, alt: "" }]);
+                      update([...images, { image: key, alt: "", focusX: 50, focusY: 50 }]);
                     }}
                   />
                 )}
@@ -379,6 +405,37 @@ export function SectionEditor({
             return null;
         }
       })}
+
+      {designApi === false && (
+        <p className="rounded-[18px] bg-white px-4 py-3 text-[13px] text-fog">
+          Layout, design and photo placement controls appear here once the API update is live.
+        </p>
+      )}
+      {designApi && imageSupport && previewImage && (
+        <ImagePlacement
+          previewUrl={previewImage}
+          value={readImageStyle(content.imageStyle)}
+          onChange={(next) => set("imageStyle", next)}
+          options={{ shape: imageSupport.shape && !cover, size: imageSupport.size && !cover, cover }}
+        />
+      )}
+      {designApi && section.type === "hero" && cover && !previewImage && (
+        <p className="rounded-[18px] bg-white px-4 py-3 text-[13px] text-fog">
+          Upload a hero image for the full-screen layout. Until then the centred layout is shown.
+        </p>
+      )}
+
+      {designApi && (
+        <DesignPanel
+          type={section.type}
+          value={readDesign(content.design)}
+          onChange={(next) => set("design", next)}
+          hideBackground={section.type === "hero" && cover && !!previewImage}
+          previews={previews}
+          onPreview={addPreview}
+          errors={errors}
+        />
+      )}
 
       <div className="flex items-center justify-between gap-4 rounded-[18px] bg-white p-4">
         <span className="text-[16px]">Show on website</span>

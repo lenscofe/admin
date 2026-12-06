@@ -28,6 +28,7 @@ export const router = createBrowserRouter([
       },
       { path: "products/:id", lazy: page(() => import("./pages/product-edit")) },
       { path: "website", lazy: page(() => import("./pages/website")) },
+      { path: "website/footer", lazy: page(() => import("./pages/website-footer")) },
       { path: "website/:id", lazy: page(() => import("./pages/section-edit")) },
       { path: "bulk", lazy: page(() => import("./pages/bulk")) },
       { path: "settings", lazy: page(() => import("./pages/settings")) },

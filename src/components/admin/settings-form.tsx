@@ -42,6 +42,7 @@ export function SettingsForm({ initial }: { initial: ShopSettings }) {
   };
 
   function submit() {
+    if (save.isPending) return;
     const deliveryFeeCents = tryParseEtbToCents(form.fee.trim() || "0");
     const freeDeliveryThresholdCents = tryParseEtbToCents(form.threshold.trim() || "0");
     const local: Record<string, string> = {};
@@ -53,8 +54,10 @@ export function SettingsForm({ initial }: { initial: ShopSettings }) {
       return;
     }
     setErrors({});
+    // The footer has its own screen and save (Website → Footer); leaving it out keeps it as saved.
+    const { footer: _footer, ...shopInfo } = s;
     save.mutate(
-      { ...s, deliveryFeeCents, freeDeliveryThresholdCents },
+      { ...shopInfo, deliveryFeeCents, freeDeliveryThresholdCents },
       {
         onSuccess: (saved) => {
           const next = toForm(saved);
