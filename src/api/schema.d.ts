@@ -3610,6 +3610,117 @@ export interface components {
                     hideOn: "none" | "mobile" | "desktop";
                 };
             };
+        } | {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "origin_3d";
+            content: {
+                /** @default From the highlands */
+                eyebrow: string;
+                /** @default Grown where the clouds sit. */
+                title: string;
+                /** @default  */
+                text: string;
+                /** @default [] */
+                productSlugs: string[];
+                /** @default  */
+                productSlug: string;
+                /** @default See this coffee */
+                buttonLabel: string;
+                /**
+                 * @default on
+                 * @enum {string}
+                 */
+                chapterStep: "on" | "off";
+                /**
+                 * @default on
+                 * @enum {string}
+                 */
+                chapterFacts: "on" | "off";
+                /**
+                 * @default on
+                 * @enum {string}
+                 */
+                chapterStorm: "on" | "off";
+                /**
+                 * @default on
+                 * @enum {string}
+                 */
+                chapterBrew: "on" | "off";
+                /**
+                 * @default on
+                 * @enum {string}
+                 */
+                chapterLineup: "on" | "off";
+                /** @default The Ethiopian coffee ceremony */
+                brewEyebrow: string;
+                /** @default Ground. */
+                brewWord1: string;
+                /** @default Roasted beans, ground fresh. */
+                brewLine1: string;
+                /** @default Brewed. */
+                brewWord2: string;
+                /** @default In a clay jebena, the way coffee is made at home across Ethiopia. */
+                brewLine2: string;
+                /** @default Poured. */
+                brewWord3: string;
+                /** @default From high, into a small cini. Three rounds follow: abol, tona and baraka. */
+                brewLine3: string;
+                /** @default  */
+                lineupTitle: string;
+                /**
+                 * @default {
+                 *       "background": "auto",
+                 *       "backgroundImage": null,
+                 *       "overlay": 55,
+                 *       "spacing": "auto",
+                 *       "align": "auto",
+                 *       "headingSize": "auto",
+                 *       "animation": "auto",
+                 *       "anchor": "",
+                 *       "hideOn": "none"
+                 *     }
+                 */
+                design: {
+                    /**
+                     * @default auto
+                     * @enum {string}
+                     */
+                    background: "auto" | "black" | "charcoal" | "light" | "white" | "orange" | "gold" | "image";
+                    /** @default null */
+                    backgroundImage: string | null;
+                    /** @default 55 */
+                    overlay: number;
+                    /**
+                     * @default auto
+                     * @enum {string}
+                     */
+                    spacing: "auto" | "none" | "small" | "medium" | "large" | "xlarge";
+                    /**
+                     * @default auto
+                     * @enum {string}
+                     */
+                    align: "auto" | "left" | "center";
+                    /**
+                     * @default auto
+                     * @enum {string}
+                     */
+                    headingSize: "auto" | "small" | "large" | "xlarge";
+                    /**
+                     * @default auto
+                     * @enum {string}
+                     */
+                    animation: "auto" | "fade" | "zoom" | "none";
+                    /** @default  */
+                    anchor: string;
+                    /**
+                     * @default none
+                     * @enum {string}
+                     */
+                    hideOn: "none" | "mobile" | "desktop";
+                };
+            };
         };
         ShopSettings: {
             /** @default LENS Coffee */
@@ -3933,7 +4044,7 @@ export interface components {
             description: string;
         };
         /** @enum {string} */
-        SectionType: "hero" | "product_tiles" | "roast_compare" | "banner" | "text_image" | "gallery" | "business" | "telegram" | "faq" | "visit" | "features" | "testimonials" | "stats";
+        SectionType: "hero" | "product_tiles" | "roast_compare" | "banner" | "text_image" | "gallery" | "business" | "telegram" | "faq" | "visit" | "features" | "testimonials" | "stats" | "origin_3d";
         DraftSection: {
             /** Format: uuid */
             id: string;

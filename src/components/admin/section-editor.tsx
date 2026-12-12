@@ -32,7 +32,7 @@ export function SectionEditor({
   backTo,
 }: {
   section: SectionDetail;
-  products: { slug: string; name: string }[];
+  products: { slug: string; name: string; isActive?: boolean }[];
   /** Where to go after deleting: the Website screen of the section's page. */
   backTo: string;
 }) {
@@ -185,6 +185,34 @@ export function SectionEditor({
                 </Field>
               </div>
             );
+          case "product": {
+            const value = str(f.key);
+            // The website only shows coffees that are on sale, so only those can be picked.
+            const onSale = products.filter((p) => p.isActive !== false);
+            const saved = products.find((p) => p.slug === value);
+            return (
+              <div key={f.key} className="rounded-[18px] bg-white px-4 py-3">
+                <Field label={f.label} error={error}>
+                  <Select value={value} onChange={(e) => set(f.key, e.target.value)}>
+                    <option value="">First coffee in the shop</option>
+                    {onSale.map((p) => (
+                      <option key={p.slug} value={p.slug}>
+                        {p.name}
+                      </option>
+                    ))}
+                    {value && saved?.isActive === false && (
+                      <option value={value}>{saved.name} (hidden from the shop: shows the first coffee)</option>
+                    )}
+                    {value && !saved && (
+                      <option value={value}>
+                        {products.length ? `${value} (removed: shows the first coffee)` : value}
+                      </option>
+                    )}
+                  </Select>
+                </Field>
+              </div>
+            );
+          }
           case "products": {
             const selected = Array.isArray(content[f.key]) ? (content[f.key] as string[]) : [];
             const known = new Set(products.map((p) => p.slug));

@@ -19,8 +19,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
-ARG VITE_API_URL=https://lenscofe.app.aletcloud.com
-ARG VITE_WEB_URL=https://lenscofeweb.app.aletcloud.com
+ARG VITE_API_URL=https://api.lenscofe.com
+ARG VITE_WEB_URL=https://lenscofe.com
 RUN test -n "$VITE_API_URL" && test -n "$VITE_WEB_URL" \
   || { echo "Build args VITE_API_URL and VITE_WEB_URL are required" >&2; exit 1; }
 ENV VITE_API_URL=${VITE_API_URL} \
@@ -29,7 +29,7 @@ RUN npm run build
 
 FROM caddy:2-alpine AS runner
 # CSP defaults: the API this build talks to, and the object storage host from the deploy guide.
-ARG VITE_API_URL=https://lenscofe.app.aletcloud.com
+ARG VITE_API_URL=https://api.lenscofe.com
 ARG STORAGE_ORIGIN=https://s3.aletcloud.com
 ENV API_ORIGIN=${VITE_API_URL} \
     STORAGE_ORIGIN=${STORAGE_ORIGIN}
