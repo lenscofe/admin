@@ -28,6 +28,8 @@ export const DESIGN_SUPPORT: Record<SectionType, DesignSupport> = {
   features: ALL,
   testimonials: ALL,
   stats: ALL,
+  // The 3D scene paints its own sky, spacing and motion; only the headline size applies.
+  origin_3d: { background: false, spacing: false, align: false, headingSize: true, animation: false },
 };
 
 /**

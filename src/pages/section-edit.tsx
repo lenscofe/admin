@@ -16,7 +16,7 @@ export default function SectionEditPage() {
   const pages = usePages();
   const pageTitle = page === HOME_PAGE ? "Website" : (pages.data?.find((p) => p.slug === page)?.title ?? "Website");
   const section = useSection(id);
-  const needsProducts = section.data?.type === "product_tiles";
+  const needsProducts = section.data?.type === "product_tiles" || section.data?.type === "origin_3d";
   const products = useProducts({ enabled: needsProducts });
 
   return (
@@ -34,7 +34,7 @@ export default function SectionEditPage() {
                 key={s.id}
                 section={s}
                 backTo={backTo}
-                products={(products.data ?? []).map((p) => ({ slug: p.slug, name: p.name }))}
+                products={(products.data ?? []).map((p) => ({ slug: p.slug, name: p.name, isActive: p.isActive }))}
               />
             </>
           );

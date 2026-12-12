@@ -21,6 +21,8 @@ export type FieldDef =
   | { key: string; label: string; kind: "faq" }
   | { key: string; label: string; kind: "gallery" }
   | { key: string; label: string; kind: "products" }
+  /** One coffee from the shop; empty = the first coffee. */
+  | { key: string; label: string; kind: "product" }
   | {
       key: string;
       label: string;
@@ -62,6 +64,12 @@ export function missingItemFields(fields: FieldDef[], content: Record<string, un
 }
 
 const LINK_HINT = "A page like /story or /beans/guji, a section like #business, or a full https:// link";
+
+/** A story chapter's switch. */
+const CHAPTER = [
+  { value: "on", label: "Shown" },
+  { value: "off", label: "Hidden (skipped, the page gets shorter)" },
+];
 
 export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
   hero: [
@@ -236,6 +244,38 @@ export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
         { key: "name", label: "Name", kind: "text", maxLength: 60, required: true },
         { key: "role", label: "Role or city (optional)", kind: "text", maxLength: 60, placeholder: "Addis Ababa" },
       ],
+    },
+  ],
+  origin_3d: [
+    // Which coffees, and in what order (the picking order).
+    { key: "productSlugs", label: "Coffees in the story, in the order you pick them", kind: "products" },
+    { key: "productSlug", label: "Coffee the ring starts on", kind: "product" },
+    // 1. The ring (always shown: it is the way in).
+    { key: "eyebrow", label: "Ring: small line above", kind: "text" },
+    { key: "title", label: "Ring: headline", kind: "text" },
+    { key: "text", label: "Ring: text (optional)", kind: "textarea", rows: 3 },
+    // 2. The coffee steps out.
+    { key: "chapterStep", label: "Chapter: the coffee steps out", kind: "select", options: CHAPTER },
+    { key: "buttonLabel", label: "Step out: button (opens the coffee's page)", kind: "text" },
+    // 3–4. Facts on the back, and the storm of beans.
+    { key: "chapterFacts", label: "Chapter: facts on the bag", kind: "select", options: CHAPTER },
+    { key: "chapterStorm", label: 'Chapter: storm of beans and "Coffee Arabica"', kind: "select", options: CHAPTER },
+    // 5. The coffee ceremony.
+    { key: "chapterBrew", label: "Chapter: the coffee ceremony", kind: "select", options: CHAPTER },
+    { key: "brewEyebrow", label: "Ceremony: small line above", kind: "text" },
+    { key: "brewWord1", label: "Ceremony: first word (beans ground)", kind: "text" },
+    { key: "brewLine1", label: "Ceremony: first line", kind: "textarea", rows: 2 },
+    { key: "brewWord2", label: "Ceremony: second word (brewed in the jebena)", kind: "text" },
+    { key: "brewLine2", label: "Ceremony: second line", kind: "textarea", rows: 2 },
+    { key: "brewWord3", label: "Ceremony: third word (poured into the cini)", kind: "text" },
+    { key: "brewLine3", label: "Ceremony: third line", kind: "textarea", rows: 2 },
+    // 6. The lineup.
+    { key: "chapterLineup", label: "Chapter: lineup of every coffee", kind: "select", options: CHAPTER },
+    {
+      key: "lineupTitle",
+      label: "Lineup: heading",
+      kind: "text",
+      placeholder: 'Empty: "Four coffees. One roastery." (counts itself)',
     },
   ],
   stats: [
