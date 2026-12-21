@@ -15,7 +15,54 @@ export interface DetailsForm {
   brewMethods: string;
   brewGuide: { value: string; label: string }[];
   gallery: { image: string; alt: string }[];
+  /** The words printed on the bag; empty = the standard ones, "-" = leave the line off. */
+  bag: ProductDetails["bag"];
 }
+
+export type BagWord = keyof ProductDetails["bag"];
+
+/** The bag's words in the order they are printed, with what stands there while the field is empty. */
+export const BAG_WORDS: {
+  title: string;
+  words: { key: BagWord; label: string; max: number; standard: (c: { name: string; roast: string }) => string }[];
+}[] = [
+  {
+    title: "Front",
+    words: [
+      { key: "underLogo", label: "Under the LENS logo", max: 20, standard: () => "Coffee" },
+      { key: "name", label: "Name on the bag", max: 40, standard: (c) => c.name || "The coffee's name" },
+      { key: "line1", label: "First small line", max: 50, standard: () => "100% Arabica coffee" },
+      {
+        key: "line2",
+        label: "Second small line",
+        max: 50,
+        standard: (c) => `${c.roast.charAt(0).toUpperCase()}${c.roast.slice(1)} roast · Ethiopian coffee`,
+      },
+      { key: "origin", label: "Product of (front and back)", max: 30, standard: () => "Ethiopia" },
+    ],
+  },
+  {
+    title: "Back",
+    words: [
+      { key: "grown", label: "Mountain icon (only with an altitude)", max: 30, standard: () => "Highland grown" },
+      { key: "arabica", label: "Bean icon", max: 30, standard: () => "100% Arabica" },
+      { key: "roasted", label: "Flame icon", max: 30, standard: () => "Roasted in Addis" },
+      {
+        key: "brewTitle",
+        label: "Over the brew methods (only when there are some)",
+        max: 30,
+        standard: () => "Brewing suggestion",
+      },
+      {
+        key: "storage",
+        label: "Storage line",
+        max: 80,
+        standard: () => "Keep in a cool, dry place. Seal tightly after opening.",
+      },
+      { key: "roastedOn", label: "Roast date box", max: 20, standard: () => "Roasted on" },
+    ],
+  },
+];
 
 export const MAX_BREW_STEPS = 6;
 export const MAX_DETAIL_PHOTOS = 6;
@@ -37,6 +84,19 @@ export const EMPTY_DETAILS: DetailsForm = {
   brewMethods: "",
   brewGuide: [],
   gallery: [],
+  bag: {
+    underLogo: "",
+    name: "",
+    line1: "",
+    line2: "",
+    origin: "",
+    grown: "",
+    arabica: "",
+    roasted: "",
+    brewTitle: "",
+    storage: "",
+    roastedOn: "",
+  },
 };
 
 /** Products saved before details existed may come back without some fields. */
@@ -52,6 +112,7 @@ export function toDetailsForm(details: Partial<ProductDetails> | null | undefine
     brewMethods: (d.brewMethods ?? []).join(", "),
     brewGuide: (d.brewGuide ?? []).map((s) => ({ value: s.value, label: s.label })),
     gallery: (d.gallery ?? []).map((g) => ({ image: g.image, alt: g.alt ?? "" })),
+    bag: { ...EMPTY_DETAILS.bag, ...d.bag },
   };
 }
 
@@ -73,6 +134,7 @@ export function toDetailsInput(form: DetailsForm): ProductDetails {
       .filter(Boolean),
     brewGuide: form.brewGuide.map((s) => ({ value: s.value.trim(), label: s.label.trim() })),
     gallery: form.gallery.map((g) => ({ image: g.image, alt: g.alt.trim() })),
+    bag: Object.fromEntries(Object.entries(form.bag).map(([k, w]) => [k, w.trim()])) as ProductDetails["bag"],
   };
 }
 

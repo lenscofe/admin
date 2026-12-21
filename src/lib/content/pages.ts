@@ -21,6 +21,7 @@ const RESERVED = new Set([
   "login",
   "order",
   "orders",
+  "preview",
   "robots",
   "sitemap",
   "static",

@@ -63,10 +63,10 @@ Sign in with a staff account. For local development, use the seed owner from the
 
 Vite inlines these at **build time**. They are validated when the app starts (`src/env.ts`), so a missing or malformed value fails with a clear message.
 
-| Variable       | Example                     | Purpose                                         |
-| -------------- | --------------------------- | ----------------------------------------------- |
-| `VITE_API_URL` | `https://api.lenscoffee.et` | LENS API base URL, no trailing slash            |
-| `VITE_WEB_URL` | `https://lenscoffee.et`     | Public website, used for "View live site" links |
+| Variable       | Example                     | Purpose                                                     |
+| -------------- | --------------------------- | ----------------------------------------------------------- |
+| `VITE_API_URL` | `https://api.lenscoffee.et` | LENS API base URL, no trailing slash                        |
+| `VITE_WEB_URL` | `https://lenscoffee.et`     | Public website: "View live site" links and the live preview |
 
 `.env` is git-ignored. Only `.env.example` is committed.
 
@@ -131,12 +131,13 @@ The container's `Caddyfile`:
 - **Security headers**: a strict `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS and `X-Robots-Tag: noindex, nofollow` (`robots.txt` disallows everything too).
 - **Health check**: `GET /healthz` returns `ok`. It's used by the image's `HEALTHCHECK`.
 
-CSP `connect-src` and `img-src` come from environment variables. Defaults are baked in at build time and can be overridden when the container runs:
+CSP `connect-src`, `img-src` and `frame-src` come from environment variables. Defaults are baked in at build time and can be overridden when the container runs:
 
-| Variable         | Default                                                 | Used for                                                                        |
-| ---------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `API_ORIGIN`     | the `VITE_API_URL` build arg                            | API calls                                                                       |
-| `STORAGE_ORIGIN` | `https://s3.aletcloud.com` (build arg `STORAGE_ORIGIN`) | presigned uploads and product/site images. Separate several origins with spaces |
+| Variable         | Default                                                 | Used for                                                                                                                                         |
+| ---------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `API_ORIGIN`     | the `VITE_API_URL` build arg                            | API calls                                                                                                                                        |
+| `STORAGE_ORIGIN` | `https://s3.aletcloud.com` (build arg `STORAGE_ORIGIN`) | presigned uploads and product/site images. Separate several origins with spaces                                                                  |
+| `WEB_ORIGIN`     | the `VITE_WEB_URL` build arg                            | the live preview: the website's `/preview` page, framed in the section editor. The website must allow this admin (`NEXT_PUBLIC_ADMIN_URL` there) |
 
 ```bash
 docker run -p 8080:80 -e STORAGE_ORIGIN="https://s3.example.com https://cdn.example.com" lens-admin

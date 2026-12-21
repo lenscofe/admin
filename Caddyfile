@@ -5,6 +5,7 @@
 #   API_ORIGIN       origin of the LENS API, e.g. https://api.lenscoffee.et
 #   STORAGE_ORIGIN   origin(s) of object storage: presigned uploads and product/site images,
 #                    space-separated if uploads and public URLs use different hosts
+#   WEB_ORIGIN       origin of the website, shown in the section editor's live preview
 {
 	admin off
 	auto_https off
@@ -19,7 +20,7 @@
 	encode zstd gzip
 
 	header {
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$STORAGE_ORIGIN}; font-src 'self'; connect-src 'self' {$API_ORIGIN} {$STORAGE_ORIGIN}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$STORAGE_ORIGIN}; font-src 'self'; connect-src 'self' {$API_ORIGIN} {$STORAGE_ORIGIN}; frame-src {$WEB_ORIGIN}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 		Strict-Transport-Security "max-age=31536000"
 		X-Frame-Options "DENY"
 		X-Content-Type-Options "nosniff"

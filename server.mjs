@@ -115,6 +115,8 @@ export function startServer(headers) {
 // the object storage host(s) for uploads and images, space-separated.
 const API_ORIGIN = process.env.API_ORIGIN || process.env.VITE_API_URL || "";
 const STORAGE_ORIGIN = process.env.STORAGE_ORIGIN || "https://s3.aletcloud.com";
+// The website, shown in the section editor's live preview.
+const WEB_ORIGIN = process.env.WEB_ORIGIN || process.env.VITE_WEB_URL || "https://lenscofe.com";
 
 startServer({
   "Content-Security-Policy": [
@@ -124,6 +126,7 @@ startServer({
     `img-src 'self' data: blob: ${STORAGE_ORIGIN}`,
     "font-src 'self'",
     `connect-src 'self' ${API_ORIGIN} ${STORAGE_ORIGIN}`,
+    `frame-src ${WEB_ORIGIN}`,
     "form-action 'self'",
     "frame-ancestors 'none'",
     "base-uri 'none'",
