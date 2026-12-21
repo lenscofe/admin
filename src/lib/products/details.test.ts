@@ -20,7 +20,15 @@ test("an empty form saves as empty details", () => {
     brewMethods: [],
     brewGuide: [],
     gallery: [],
+    bag: EMPTY_DETAILS.bag,
   });
+});
+
+test("bag words are kept, trimmed, and empty for coffees saved before them", () => {
+  assert.deepEqual(toDetailsForm({ producer: "Hambela" }).bag, EMPTY_DETAILS.bag);
+  const form = toDetailsForm({ bag: { ...EMPTY_DETAILS.bag, line1: "Single origin" } });
+  assert.equal(form.bag.line1, "Single origin");
+  assert.equal(toDetailsInput({ ...form, bag: { ...form.bag, name: " Reserve " } }).bag.name, "Reserve");
 });
 
 test("details round-trip, trimmed, with brew methods split on commas", () => {

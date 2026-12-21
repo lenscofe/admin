@@ -30,8 +30,10 @@ RUN npm run build
 FROM caddy:2-alpine AS runner
 # CSP defaults: the API this build talks to, and the object storage host from the deploy guide.
 ARG VITE_API_URL=https://api.lenscofe.com
+ARG VITE_WEB_URL=https://lenscofe.com
 ARG STORAGE_ORIGIN=https://s3.aletcloud.com
 ENV API_ORIGIN=${VITE_API_URL} \
+    WEB_ORIGIN=${VITE_WEB_URL} \
     STORAGE_ORIGIN=${STORAGE_ORIGIN}
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist /srv

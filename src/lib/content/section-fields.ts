@@ -63,7 +63,7 @@ export function missingItemFields(fields: FieldDef[], content: Record<string, un
   return errors;
 }
 
-const LINK_HINT = "A page like /story or /beans/guji, a section like #business, or a full https:// link";
+const LINK_HINT = "A page like /business or /beans/guji, a section's link name like #offer, or a full https:// link";
 
 /** A story chapter's switch. */
 const CHAPTER = [
@@ -256,6 +256,8 @@ export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
     { key: "text", label: "Ring: text (optional)", kind: "textarea", rows: 3 },
     // 2. The coffee steps out.
     { key: "chapterStep", label: "Chapter: the coffee steps out", kind: "select", options: CHAPTER },
+    { key: "stageWords", label: "Step out: big words (the first word gets its own line)", kind: "text" },
+    { key: "stageLine", label: "Step out: line under them", kind: "text" },
     { key: "buttonLabel", label: "Step out: button (opens the coffee's page)", kind: "text" },
     // 3–4. Facts on the back, and the storm of beans.
     { key: "chapterFacts", label: "Chapter: facts on the bag", kind: "select", options: CHAPTER },
@@ -277,6 +279,11 @@ export const SECTION_FIELDS: Record<SectionType, FieldDef[]> = {
       kind: "text",
       placeholder: 'Empty: "Four coffees. One roastery." (counts itself)',
     },
+    // 7. The origin story, after the 3D.
+    { key: "chapterOrigin", label: "After the story: where the coffee comes from", kind: "select", options: CHAPTER },
+    { key: "originEyebrow", label: "Origin: small line above", kind: "text" },
+    { key: "originTitle", label: "Origin: headline", kind: "text" },
+    { key: "originText", label: "Origin: text (an empty line starts a new paragraph)", kind: "textarea", rows: 7 },
   ],
   stats: [
     { key: "title", label: "Headline", kind: "text" },

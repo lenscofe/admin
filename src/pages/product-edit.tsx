@@ -8,7 +8,7 @@ const heading = "text-[34px] font-bold tracking-[-0.035em]";
 
 export function NewProductPage() {
   return (
-    <div className="mx-auto flex max-w-[860px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[860px] flex-col gap-4 xl:max-w-[1480px]">
       <PageTitle>New coffee</PageTitle>
       <BackLink to="/products">Products</BackLink>
       <h1 className={heading}>New coffee</h1>
@@ -23,7 +23,7 @@ export default function EditProductPage() {
   const product = useProduct(id);
   const message = (location.state as { message?: string } | null)?.message;
   return (
-    <div className="mx-auto flex max-w-[860px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[860px] flex-col gap-4 xl:max-w-[1480px]">
       <BackLink to="/products">Products</BackLink>
       <QueryState query={product} notFound={<Empty>This coffee doesn&apos;t exist.</Empty>}>
         {(p) => (

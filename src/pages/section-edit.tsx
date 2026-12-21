@@ -20,7 +20,7 @@ export default function SectionEditPage() {
   const products = useProducts({ enabled: needsProducts });
 
   return (
-    <div className="mx-auto flex max-w-[860px] flex-col gap-4">
+    <div className="mx-auto flex max-w-[860px] flex-col gap-4 xl:max-w-[1480px]">
       <BackLink to={backTo}>{pageTitle}</BackLink>
       <QueryState query={section} notFound={<Empty>This section was deleted.</Empty>}>
         {(s) => {
